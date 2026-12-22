@@ -9,6 +9,14 @@
 [![FastAPI](https://img.shields.io/badge/fastapi-latest-green)](https://fastapi.tiangolo.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+## 🚀 Live Demo
+
+**Dashboard:** https://antbox-fde-xyz.onrender.com  
+**API Health:** https://antbox-fde-xyz.onrender.com/health  
+**GitHub Repo:** https://github.com/sania1502be24-oss/antbox-fde-sprint
+
+> 🔄 *Deploy the project on Render (free tier) to get your own live URL. See "Deploy on Render" section below.*
+
 ## 📊 Project Overview
 
 AntBox runs capsule internships as a managed service. Three partner companies (ALPHA, BETA, GAMMA) each have a promised performance number. Something went wrong across all three accounts, and ALPHA's Head of Engineering sent an angry email. This project:
@@ -51,6 +59,30 @@ scripts/run-local.bat   # Windows
 docker-compose up -d
 make setup          # Waits for Postgres, loads static data, replays event pack
 make test           # Run 20 pytest tests
+```
+
+## ☁️ Deploy on Render (Free Tier)
+
+1. Push your code to GitHub
+2. Go to **https://render.com** and sign up with GitHub
+3. Click **"New +" → "Web Service"**
+4. Select your repo: `sania1502be24-oss/antbox-fde-sprint`
+5. Configure:
+   - **Name:** `antbox-fde`
+   - **Environment:** `Python 3`
+   - **Build Command:** `pip install -r app/requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Instance Type:** Free
+6. Add **PostgreSQL Database:**
+   - **Name:** `antbox-db`
+   - **Database:** `antbox`
+   - **User:** `antbox`
+   - **Plan:** Free
+7. Add Environment Variable: `PACK_PATH` = `/opt/render/project/src/antbox_fde_pack`
+8. Click **"Deploy Web Service"**
+
+Your live URL will be: `https://antbox-fde-xyz.onrender.com`
+
 ```
 
 ## 📸 Project Features
