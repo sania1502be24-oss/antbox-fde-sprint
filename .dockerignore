@@ -1,0 +1,30 @@
+# Docker ignore file
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+.env
+.venv/
+venv/
+.env.local
+
+.git/
+.gitignore
+
+.pytest_cache/
+.coverage
+htmlcov/
+
+.idea/
+.vscode/
+*.swp
+*.swo
+
+.DS_Store
+Thumbs.db
+
+*.log
+
+# Test artifacts
+test-results/
