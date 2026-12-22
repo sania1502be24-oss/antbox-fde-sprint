@@ -1,0 +1,41 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: antbox
+      POSTGRES_PASSWORD: antbox
+      POSTGRES_DB: antbox
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U antbox -d antbox"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://antbox:antbox@postgres:5432/antbox
+      PACK_PATH: /pack
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app
+      - ./scripts:/app/scripts
+      - ./sql:/app/sql
+      - ./frontend:/app/frontend
+      - ./antbox_fde_pack:/pack:ro
+    command: python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  pgdata:

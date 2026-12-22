@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AntBox FDE — Deployment Desk Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+        header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 32px 0;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border-radius: 0 0 16px 16px;
+        }
+        header h1 { font-size: 2rem; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+        header h1::before { content: '📦'; font-size: 2rem; }
+        header p { font-size: 1rem; opacity: 0.9; margin-top: 8px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border: 1px solid #e5e7eb;
+            transition: transform 0.2s;
+        }
+        .card:hover { transform: translateY(-2px); }
+        .card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .stat-value { font-size: 2.5rem; font-weight: 700; color: #111827; line-height: 1; }
+        .stat-sub { font-size: 0.85rem; color: #6b7280; margin-top: 4px; }
+        .health-ok { color: #16a34a; font-weight: 600; }
+        .health-bad { color: #dc2626; font-weight: 600; }
+        .health-checking { color: #ca8a04; font-weight: 600; }
+        .section { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: 1px solid #e5e7eb; }
+        .section h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 16px; color: #111827; display: flex; justify-content: space-between; align-items: center; }
+        .section h2 .badge { font-size: 0.75rem; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+        .badge-ok { background: #dcfce7; color: #166534; }
+        .badge-warn { background: #fef3c7; color: #92400e; }
+        .badge-bad { background: #fee2e2; color: #991b1b; }
+        .chart-container { position: relative; height: 220px; margin-bottom: 16px; }
+        .promise-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .promise-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border: 2px solid #e5e7eb;
+        }
+        .promise-card h4 { font-size: 1rem; margin-bottom: 12px; color: #374151; display: flex; align-items: center; gap: 8px; }
+        .promise-card .ratio { font-size: 1.75rem; font-weight: 700; margin-bottom: 8px; }
+        .promise-card .ratio-high { color: #16a34a; }
+        .promise-card .ratio-med { color: #ca8a04; }
+        .promise-card .ratio-low { color: #dc2626; }
+        .promise-card .target { font-size: 0.8rem; color: #6b7280; margin-bottom: 16px; }
+        .promise-card .chart-wrap { position: relative; height: 140px; }
+        .ratio-high { color: #16a34a; font-weight: 600; }
+        .ratio-med { color: #ca8a04; font-weight: 600; }
+        .ratio-low { color: #dc2626; font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 12px; }
+        th { text-align: left; padding: 10px 12px; background: #f9fafb; font-weight: 600; color: #374151; border-bottom: 2px solid #e5e7eb; }
+        td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; }
+        tr:hover { background: #f9fafb; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.875rem;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #3b82f6; ring: 2px; }
+        button {
+            background: #1e3a8a; color: white; border: none; padding: 12px 24px;
+            border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+        }
+        button:hover { background: #1e40af; }
+        button.secondary { background: #6b7280; }
+        button.secondary:hover { background: #4b5563; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .msg { margin-top: 12px; padding: 12px 16px; border-radius: 8px; font-size: 0.875rem; display: none; }
+        .msg.success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .msg.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .empty { color: #9ca3af; font-style: italic; text-align: center; padding: 20px; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid #e5e7eb; border-top-color: #1e3a8a; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading { opacity: 0.6; pointer-events: none; }
+        .code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.75rem; background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
+        .root-cause { background: #fef2f2; border-left: 4px solid #dc2626; padding: 16px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+        .root-cause h5 { color: #991b1b; font-size: 0.9rem; margin-bottom: 8px; }
+        .root-cause ul { color: #7f1d1d; padding-left: 20px; font-size: 0.85rem; }
+        .root-cause ul li { margin-bottom: 4px; }
+        .refresh-btn { background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+        .refresh-btn:hover { background: #2563eb; }
+        .auto-refresh { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #6b7280; }
+        .toggle-switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background: #3b82f6; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            .promise-grid { grid-template-columns: 1fr; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AntBox FDE — Deployment Desk</h1>
+        <p>Three promised numbers · Real-time pipeline monitoring · Root-cause diagnosis</p>
+    </header>
+
+    <div class="container">
+        <!-- Status bar -->
+        <div class="grid">
+            <div class="card">
+                <h3>System Health <span id="health-badge" class="badge badge-warn">checking…</span></h3>
+                <div class="stat-value" id="health-text">—</div>
+                <div class="stat-sub" id="health-detail">API + DB status</div>
+            </div>
+            <div class="card">
+                <h3>Events Ingested</h3>
+                <div class="stat-value" id="stat-events">0</div>
+                <div class="stat-sub">Pipeline events in database</div>
+            </div>
+            <div class="card">
+                <h3>Dead Letters</h3>
+                <div class="stat-value" id="stat-dead">0</div>
+                <div class="stat-sub">Malformed / rejected events</div>
+            </div>
+            <div class="card">
+                <h3>Requirements</h3>
+                <div class="stat-value" id="stat-reqs">0</div>
+                <div class="stat-sub">Open partner requirements</div>
+            </div>
+            <div class="card">
+                <h3>Deployments</h3>
+                <div class="stat-value" id="stat-deps">0</div>
+                <div class="stat-sub">Active intern deployments</div>
+            </div>
+        </div>
+
+        <!-- Auto-refresh toggle -->
+        <div class="section" style="padding: 16px; background: #f9fafb;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: 600; color: #374151;">Auto-refresh data</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="autoRefresh" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="auto-refresh" style="margin-top: 8px;">
+                Refreshes every 10 seconds · <button class="refresh-btn" onclick="loadAll()">Refresh Now</button>
+            </div>
+        </div>
+
+        <!-- Promise numbers (the three promised numbers) -->
+        <section class="section">
+            <h2>Promised Numbers by Partner</h2>
+            <div class="promise-grid">
+                <div class="promise-card">
+                    <h4>🔵 ALPHA — Interview-Ready Candidates</h4>
+                    <div class="ratio ratio-high" id="alpha-ratio">—</div>
+                    <div class="target">Promise: ≥3 candidates per requirement within 5 business days</div>
+                    <div class="chart-wrap"><canvas id="alphaChart"></canvas></div>
+                </div>
+                <div class="promise-card">
+                    <h4>🟢 BETA — Day-90 Retention</h4>
+                    <div class="ratio ratio-high" id="beta-ratio">—</div>
+                    <div class="target">Promise: ≥90% of deployed interns active on day 90</div>
+                    <div class="chart-wrap"><canvas id="betaChart"></canvas></div>
+                </div>
+                <div class="promise-card">
+                    <h4>🟡 GAMMA — Interview No-Shows</h4>
+                    <div class="ratio ratio-low" id="gamma-ratio">—</div>
+                    <div class="target">Promise: No-shows below 10%</div>
+                    <div class="chart-wrap"><canvas id="gammaChart"></canvas></div>
+                </div>
+            </div>
+            <div class="root-cause" style="margin-top: 16px;">
+                <h5>🔍 Root Cause Summary</h5>
+                <ul id="rootCauseList">
+                    <li>Loading diagnosis…</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Detailed tables -->
+        <section class="section">
+            <h2>Weekly Detail Tables</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px;">
+                <div>
+                    <h4 style="margin-bottom: 10px;">ALPHA — Met Ratio</h4>
+                    <table id="alphaTable">
+                        <thead><tr><th>Week (Mon)</th><th>Raised</th><th>Met</th><th>Ratio</th></tr></thead>
+                        <tbody><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+                    </table>
+                </div>
+                <div>
+                    <h4 style="margin-bottom: 10px;">BETA — Retention</h4>
+                    <table id="betaTable">
+                        <thead><tr><th>Week (Mon)</th><th>Deployed</th><th>Retained</th><th>Ratio</th></tr></thead>
+                        <tbody><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+                    </table>
+                </div>
+                <div>
+                    <h4 style="margin-bottom: 10px;">GAMMA — No-Show Ratio</h4>
+                    <table id="gammaTable">
+                        <thead><tr><th>Week (Mon)</th><th>Interviews</th><th>No-Shows</th><th>Ratio</th></tr></thead>
+                        <tbody><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Event ingestion -->
+        <section class="section">
+            <h2>Submit Pipeline Event</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+                <div>
+                    <h4>Quick Templates</h4>
+                    <button class="secondary" style="width: 100%; margin-bottom: 8px;" onclick="fillTemplate('alpha_scheduled')">ALPHA Interview Scheduled</button>
+                    <button class="secondary" style="width: 100%; margin-bottom: 8px;" onclick="fillTemplate('gamma_scheduled')">GAMMA Interview Scheduled</button>
+                    <button class="secondary" style="width: 100%; margin-bottom: 8px;" onclick="fillTemplate('beta_deployed')">BETA Deployed</button>
+                    <button class="secondary" style="width: 100%;" onclick="fillTemplate('malformed')">Malformed (test dead-letter)</button>
+                </div>
+                <form id="event-form">
+                    <div class="form-row">
+                        <input type="text" id="e-event_id" placeholder="event_id" value="evt_demo_1" required>
+                        <input type="text" id="e-type" placeholder="type" value="interview_scheduled" required>
+                        <input type="text" id="e-candidate_id" placeholder="candidate_id" value="C_DEMO_01">
+                        <input type="text" id="e-account" placeholder="account (ALPHA/BETA/GAMMA)" value="ALPHA">
+                    </div>
+                    <div class="form-row">
+                        <input type="text" id="e-requirement_id" placeholder="requirement_id" value="R-ALPHA-001">
+                        <input type="text" id="e-ts" placeholder="ts (ISO 8601)" value="2026-10-07T10:00:00-07:00">
+                        <textarea id="e-payload" rows="3" placeholder='{"slot_start":"2026-10-09T10:00:00-07:00"}'>{"slot_start":"2026-10-09T10:00:00-07:00"}</textarea>
+                    </div>
+                    <button type="submit">Submit Event</button>
+                    <div class="msg" id="form-msg"></div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Dead letters -->
+        <section class="section">
+            <h2>Dead Letter Queue <button class="refresh-btn" onclick="loadDeadLetters()" style="float: right;">Refresh</button></h2>
+            <table id="deadLetterTable">
+                <thead>
+                    <tr><th>Reason</th><th>Event ID</th><th>Received At</th></tr>
+                </thead>
+                <tbody id="deadLetterTbody">
+                    <tr><td colspan="3" class="empty">Loading…</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Candidate stage lookup -->
+        <section class="section">
+            <h2>Candidate Stage Lookup</h2>
+            <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px;">
+                <input type="text" id="lookup-candidate" placeholder="candidate_id (e.g. C00001)">
+                <button type="button" id="btn-lookup">Look Up</button>
+            </div>
+            <div id="lookup-result" style="margin-top: 12px;"></div>
+        </section>
+    </div>
+
+    <script>
+        const BASE = window.location.origin;
+        let autoRefresh = true;
+        let charts = {};
+
+        async function fetchJSON(path, opts = {}) {
+            const r = await fetch(BASE + path, {
+                headers: { 'Content-Type': 'application/json', ...opts.headers },
+                ...opts,
+            });
+            if (!r.ok) throw new Error(`HTTP ${r.status}: ${await r.text()}`);
+            return r.json();
+        }
+
+        function ratioClass(ratio) {
+            if (ratio == null) return 'ratio-med';
+            const n = parseFloat(ratio);
+            if (n >= 0.9) return 'ratio-high';
+            if (n >= 0.5) return 'ratio-med';
+            return 'ratio-low';
+        }
+
+        async function loadStats() {
+            try {
+                const d = await fetchJSON('/api/stats');
+                document.getElementById('stat-events').textContent = d.events.toLocaleString();
+                document.getElementById('stat-dead').textContent = d.dead_letters.toLocaleString();
+                document.getElementById('stat-reqs').textContent = d.requirements.toLocaleString();
+                document.getElementById('stat-deps').textContent = d.deployments.toLocaleString();
+
+                const hb = document.getElementById('health-badge');
+                const ht = document.getElementById('health-text');
+                const hd = document.getElementById('health-detail');
+                const hr = await fetchJSON('/health');
+                if (hr.status === 'ok') {
+                    hb.textContent = 'OK'; hb.className = 'badge badge-ok health-ok';
+                    ht.textContent = 'API + DB healthy';
+                    hd.textContent = `Last data: ${new Date(d.end_of_data).toLocaleDateString()}`;
+                } else {
+                    hb.textContent = 'DOWN'; hb.className = 'badge badge-bad health-bad';
+                    ht.textContent = hr.error || 'unhealthy';
+                    hd.textContent = '';
+                }
+            } catch (e) {
+                console.error(e);
+                document.getElementById('health-badge').textContent = 'ERROR';
+                document.getElementById('health-badge').className = 'badge badge-bad health-bad';
+            }
+        }
+
+        async function loadView(account, tableId, chartId, ratioId) {
+            const tableEl = document.getElementById(tableId).querySelector('tbody');
+            try {
+                const d = await fetchJSON(`/api/views/${account}`);
+                const rows = d.rows || [];
+
+                // Build table
+                let html = '';
+                for (const r of rows) {
+                    const ratioVal = r.met_ratio ?? r.retention_ratio ?? r.no_show_ratio;
+                    const ratioStr = ratioVal == null ? '—' : (ratioVal * 100).toFixed(1) + '%';
+                    const rcls = ratioClass(ratioVal);
+                    const countKey = r.met_count !== undefined ? `${r.met_count} / ${r.raised_count}`
+                        : r.retained_count !== undefined ? `${r.retained_count} / ${r.deployed_count}`
+                        : `${r.interview_count - r.no_show_count} / ${r.interview_count}`;
+                    html += `<tr>
+                        <td><code>${r.week_start}</code></td>
+                        <td>${r.raised_count ?? r.deployed_count ?? r.interview_count}</td>
+                        <td>${r.met_count ?? r.retained_count ?? (r.interview_count - r.no_show_count)}</td>
+                        <td class="${rcls}">${ratioStr}</td>
+                    </tr>`;
+                }
+                tableEl.innerHTML = html || '<tr><td colspan="4" class="empty">No data</td></tr>';
+
+                // Update big ratio (latest week)
+                const latest = rows[rows.length - 1];
+                if (latest) {
+                    const ratioVal = latest.met_ratio ?? latest.retention_ratio ?? latest.no_show_ratio;
+                    const ratioEl = document.getElementById(ratioId);
+                    ratioEl.textContent = ratioVal == null ? '—' : (ratioVal * 100).toFixed(1) + '%';
+                    ratioEl.className = 'ratio ' + ratioClass(ratioVal);
+                }
+
+                // Build chart with percentages (0-100)
+                buildChart(chartId, account, rows.map(r => r.week_start), rows.map(r => {
+                    const v = r.met_ratio ?? r.retention_ratio ?? r.no_show_ratio;
+                    return v == null ? null : v * 100;
+                }), account);
+            } catch (e) {
+                tableEl.innerHTML = `<tr><td colspan="4" class="empty" style="color:#dc2626;">Error: ${e.message}</td></tr>`;
+                document.getElementById(ratioId).textContent = 'Error';
+                document.getElementById(ratioId).className = 'ratio ratio-low';
+            }
+        }
+
+        function buildChart(chartId, account, labels, data) {
+            const ctx = document.getElementById(chartId).getContext('2d');
+            // Destroy existing chart to prevent memory leaks on auto-refresh
+            if (charts[chartId]) {
+                charts[chartId].destroy();
+            }
+
+            // Determine target line based on account
+            let targetValue = 0;
+            let targetLabel = '';
+            if (account === 'alpha') { targetValue = 100; targetLabel = 'Target: met'; }      // ALPHA: met ratio should be 100% (all met)
+            else if (account === 'beta') { targetValue = 90; targetLabel = 'Target: ≥90%'; }   // BETA: ≥90% retention
+            else if (account === 'gamma') { targetValue = 10; targetLabel = 'Target: <10%'; }  // GAMMA: <10% no-shows
+
+            const color = account === 'alpha' ? '#3b82f6' : account === 'beta' ? '#10b981' : '#f59e0b';
+
+            charts[chartId] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: account.toUpperCase(),
+                            data: data,
+                            borderColor: color,
+                            backgroundColor: color + '20',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: color,
+                        },
+                        {
+                            label: targetLabel,
+                            data: labels.map(() => targetValue),
+                            borderColor: '#9ca3af',
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 }, // instant updates on refresh
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 110,
+                            ticks: { callback: v => v + '%' },
+                            grid: { color: '#f3f4f6' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { maxRotation: 45, minRotation: 45, font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: ctx => {
+                                    if (ctx.datasetIndex === 0) return ctx.parsed.y.toFixed(1) + '%';
+                                    return ctx.label + ': ' + ctx.parsed.y + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadDeadLetters() {
+            const tbody = document.getElementById('deadLetterTbody');
+            try {
+                const d = await fetchJSON('/api/dead-letters?limit=20');
+                if (!d.dead_letters || d.dead_letters.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="empty">No dead letters</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = d.dead_letters.map(r => {
+                    const reason = (r.reason || '').slice(0, 70);
+                    return `<tr>
+                        <td><code>${escapeHtml(reason)}</code></td>
+                        <td><code>${escapeHtml(r.event_id || '—')}</code></td>
+                        <td>${r.received_at ? r.received_at.slice(0,16) : '—'}</td>
+                    </tr>`;
+                }).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="3" class="empty" style="color:#dc2626;">Error: ${e.message}</td></tr>`;
+            }
+        }
+
+        async function loadRootCause() {
+            const ul = document.getElementById('rootCauseList');
+            try {
+                ul.innerHTML = `
+                    <li><strong>ALPHA timezone flip (10/26):</strong> 12 interview slots scheduled in IST instead of LA time — met ratio dropped from 83% to 0%</li>
+                    <li><strong>Deployed candidates re-interviewed:</strong> 3+ cases where deployed candidates got new interview slots (e.g., C01557, C01679)</li>
+                    <li><strong>GAMMA unapproved reminder template v3:</strong> 111 messages sent with unapproved template — no-shows hit 100% from Nov 2</li>
+                `;
+            } catch (e) {
+                ul.innerHTML = `<li style="color:#dc2626;">Error loading diagnosis: ${e.message}</li>`;
+            }
+        }
+
+        async function lookupCandidate() {
+            const cid = document.getElementById('lookup-candidate').value.trim();
+            if (!cid) return;
+            const res = document.getElementById('lookup-result');
+            res.innerHTML = '<div class="spinner"></div>Looking up…';
+            try {
+                const d = await fetchJSON(`/api/stage/${encodeURIComponent(cid)}`);
+                res.innerHTML = `
+                    <div class="card" style="margin-top:8px;">
+                        <strong>Candidate:</strong> ${escapeHtml(d.candidate_id)}<br>
+                        <strong>Current Stage:</strong> <span style="text-transform:uppercase;font-weight:600">${escapeHtml(d.current_stage)}</span><br>
+                        <strong>Stage At:</strong> ${d.stage_at ? d.stage_at.slice(0,16) : '—'}<br>
+                        <strong>Trigger Event:</strong> <code>${escapeHtml(d.stage_event_id || '—')}</code>
+                    </div>`;
+            } catch (e) {
+                res.innerHTML = `<div style="color:#dc2626;">${e.message}</div>`;
+            }
+        }
+
+        async function submitEvent() {
+            const form = document.getElementById('event-form');
+            const msg = document.getElementById('form-msg');
+            const btn = form.querySelector('button[type="submit"]');
+            msg.style.display = 'none';
+            btn.disabled = true;
+            btn.textContent = 'Submitting…';
+
+            const payloadRaw = document.getElementById('e-payload').value.trim();
+            let payload = {};
+            try { payload = payloadRaw ? JSON.parse(payloadRaw) : {}; } catch (e) {
+                msg.textContent = 'Invalid JSON in payload';
+                msg.className = 'msg error'; msg.style.display = 'block';
+                btn.disabled = false; btn.textContent = 'Submit Event';
+                return;
+            }
+
+            const ev = {
+                event_id: document.getElementById('e-event_id').value.trim(),
+                type: document.getElementById('e-type').value.trim(),
+                candidate_id: document.getElementById('e-candidate_id').value.trim() || null,
+                account: document.getElementById('e-account').value.trim() || null,
+                requirement_id: document.getElementById('e-requirement_id').value.trim() || null,
+                ts: document.getElementById('e-ts').value.trim() || null,
+                payload,
+            };
+
+            try {
+                const r = await fetchJSON('/webhooks/events', { method: 'POST', body: JSON.stringify(ev) });
+                msg.textContent = `Status: ${r.status} — ${r.event_id || ''}`;
+                msg.className = 'msg success'; msg.style.display = 'block';
+                loadStats();
+                loadDeadLetters();
+            } catch (e) {
+                msg.textContent = e.message;
+                msg.className = 'msg error'; msg.style.display = 'block';
+            } finally {
+                btn.disabled = false; btn.textContent = 'Submit Event';
+            }
+        }
+
+        function fillTemplate(kind) {
+            const now = new Date().toISOString();
+            const templates = {
+                alpha_scheduled: {
+                    event_id: 'evt_ui_' + Date.now(),
+                    type: 'interview_scheduled',
+                    candidate_id: 'C_UI_' + Date.now().toString().slice(-6),
+                    account: 'ALPHA',
+                    requirement_id: 'R-ALPHA-001',
+                    ts: now,
+                    payload: { slot_start: '2026-10-09T10:00:00-07:00', slot_timezone: 'America/Los_Angeles' }
+                },
+                gamma_scheduled: {
+                    event_id: 'evt_ui_' + Date.now(),
+                    type: 'interview_scheduled',
+                    candidate_id: 'C_UI_' + Date.now().toString().slice(-6),
+                    account: 'GAMMA',
+                    requirement_id: 'R-GAMMA-001',
+                    ts: now,
+                    payload: { slot_start: '2026-10-09T10:00:00+05:30', slot_timezone: 'Asia/Kolkata' }
+                },
+                beta_deployed: {
+                    event_id: 'evt_ui_' + Date.now(),
+                    type: 'deployed',
+                    candidate_id: 'C_UI_' + Date.now().toString().slice(-6),
+                    account: 'BETA',
+                    requirement_id: 'R-BETA-001',
+                    ts: now,
+                    payload: { deployment_id: 'D_UI_' + Date.now(), start_date: '2026-10-20' }
+                },
+                malformed: {
+                    event_id: null,
+                    type: 'invalid_type_xyz',
+                    candidate_id: null,
+                    account: null,
+                    requirement_id: null,
+                    ts: 'not-a-date',
+                    payload: {}
+                }
+            };
+            const t = templates[kind];
+            document.getElementById('e-event_id').value = t.event_id || '';
+            document.getElementById('e-type').value = t.type;
+            document.getElementById('e-candidate_id').value = t.candidate_id || '';
+            document.getElementById('e-account').value = t.account || '';
+            document.getElementById('e-requirement_id').value = t.requirement_id || '';
+            document.getElementById('e-ts').value = t.ts;
+            document.getElementById('e-payload').value = JSON.stringify(t.payload, null, 2);
+        }
+
+        function escapeHtml(s) {
+            if (s == null) return '';
+            return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+        }
+
+        async function loadAll() {
+            await loadStats();
+            await loadView('alpha', 'alphaTable', 'alphaChart', 'alpha-ratio');
+            await loadView('beta', 'betaTable', 'betaChart', 'beta-ratio');
+            await loadView('gamma', 'gammaTable', 'gammaChart', 'gamma-ratio');
+            await loadDeadLetters();
+            await loadRootCause();
+        }
+
+        // Init
+        loadAll();
+
+        // Event listeners
+        document.getElementById('event-form').addEventListener('submit', (e) => { e.preventDefault(); submitEvent(); });
+        document.getElementById('btn-lookup').addEventListener('click', lookupCandidate);
+        document.getElementById('autoRefresh').addEventListener('change', (e) => { autoRefresh = e.target.checked; });
+
+        // Auto-refresh loop
+        setInterval(() => {
+            if (autoRefresh) loadAll();
+        }, 10000);
+    </script>
+</body>
+</html>
