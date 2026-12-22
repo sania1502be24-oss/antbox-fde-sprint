@@ -12,7 +12,7 @@ load_dotenv()
 
 import db
 
-PACK_PATH = os.getenv("PACK_PATH", "C:/Users/Sania/AppData/Local/Temp/opencode/antbox_fde_pack/antbox_fde_pack")
+PACK_PATH = os.getenv("PACK_PATH", "./antbox_fde_pack")
 
 
 def init_database():

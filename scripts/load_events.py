@@ -22,7 +22,7 @@ from ingest import normalize, validate
 
 PACK_PATH = os.getenv(
     "PACK_PATH",
-    "C:/Users/Sania/AppData/Local/Temp/opencode/antbox_fde_pack/antbox_fde_pack",
+    "./antbox_fde_pack",
 )
 
 
