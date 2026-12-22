@@ -11,11 +11,12 @@
 
 ## 🚀 Live Demo
 
-**Dashboard:** https://antbox-fde-xyz.onrender.com  
-**API Health:** https://antbox-fde-xyz.onrender.com/health  
+**Dashboard:** https://antbox-fde-sprint.onrender.com  
+**Health Check:** https://antbox-fde-sprint.onrender.com/health  
+**API Stats:** https://antbox-fde-sprint.onrender.com/api/stats  
 **GitHub Repo:** https://github.com/sania1502be24-oss/antbox-fde-sprint
 
-> 🔄 *Deploy the project on Render (free tier) to get your own live URL. See "Deploy on Render" section below.*
+---
 
 ## 📊 Project Overview
 
@@ -61,6 +62,8 @@ make setup          # Waits for Postgres, loads static data, replays event pack
 make test           # Run 20 pytest tests
 ```
 
+---
+
 ## ☁️ Deploy on Render (Free Tier)
 
 1. Push your code to GitHub
@@ -81,9 +84,9 @@ make test           # Run 20 pytest tests
 7. Add Environment Variable: `PACK_PATH` = `/opt/render/project/src/antbox_fde_pack`
 8. Click **"Deploy Web Service"**
 
-Your live URL will be: `https://antbox-fde-xyz.onrender.com`
+Your live URL will be: `https://antbox-fde-sprint.onrender.com`
 
-```
+---
 
 ## 📸 Project Features
 
@@ -96,6 +99,8 @@ Your live URL will be: `https://antbox-fde-xyz.onrender.com`
 | 🧪 **Test Suite** | 20 pytest tests covering all paths |
 | 🐳 **Docker Ready** | One-command deployment |
 
+---
+
 ## 📊 The Three Promised Numbers
 
 | Account | Promise | Result | Status |
@@ -103,6 +108,8 @@ Your live URL will be: `https://antbox-fde-xyz.onrender.com`
 | **ALPHA** (US) | ≥3 interview-ready candidates per open requirement within 5 business days | 83% → 0% met ratio | ❌ Breach |
 | **BETA** (EU) | ≥90% of deployed interns active on day 90 | 100% → 57% retention | ⚠️ At risk |
 | **GAMMA** (IN) | Interview no-shows below 10% | 10% → 100% no-shows | ❌ Breach |
+
+---
 
 ## 🏗️ Architecture
 
@@ -119,6 +126,8 @@ Your live URL will be: `https://antbox-fde-xyz.onrender.com`
        │                   └──────────────┘       └──────────────┘
 ```
 
+---
+
 ## 🔍 Root Causes Diagnosed
 
 | # | Cause | Account | Fix Type | Evidence |
@@ -126,6 +135,8 @@ Your live URL will be: `https://antbox-fde-xyz.onrender.com`
 | 1 | Timezone flipped LA→Kolkata (10/26) | ALPHA | Config (YAML) | 12 IST slots after vs 0 before |
 | 2 | Deployed candidates re-interviewed | ALPHA/GAMMA | Engineering | `evt_b9c15ed57114a339009a`, `evt_a59107890b1446f3d9db` |
 | 3 | Unapproved WhatsApp template v3 (111 uses) | GAMMA | Config (YAML) | Only v1/v2 Meta-approved |
+
+---
 
 ## 🔗 API Reference
 
@@ -141,6 +152,8 @@ Your live URL will be: `https://antbox-fde-xyz.onrender.com`
 
 All request/response bodies are validated with Pydantic models for type safety.
 
+---
+
 ## 🔄 CI/CD
 
 Every push and pull request runs the full test suite via GitHub Actions (`.github/workflows/ci.yml`). The pipeline:
@@ -150,6 +163,8 @@ Every push and pull request runs the full test suite via GitHub Actions (`.githu
 3. Initializes the database schema
 4. Runs all 20 pytest tests
 
+---
+
 ## 📋 Contracts Compliance
 
 Each SQL view implements `contracts.md` counting rules exactly:
@@ -157,6 +172,8 @@ Each SQL view implements `contracts.md` counting rules exactly:
 - **ALPHA:** `met_ratio = met_requirements / requirements_raised` per week (Mon–Sun, LA time)
 - **BETA:** `retention_ratio = retained / deployed` per week (day 90 = start + 90 days)
 - **GAMMA:** `no_show_ratio = no_shows / interviews` per week (Mon–Sun, IST)
+
+---
 
 ## 🧠 Key Technical Decisions
 
@@ -168,6 +185,8 @@ Each SQL view implements `contracts.md` counting rules exactly:
 | **Idempotency** | `event_id` as PK — replay-safe by design |
 | **Dead Letter Queue** | Malformed events rejected with reasons, never silently dropped |
 | **Pydantic Models** | Type-safe API validation at the boundary |
+
+---
 
 ## ✅ Submission Checklist
 
@@ -182,8 +201,35 @@ Each SQL view implements `contracts.md` counting rules exactly:
 
 ---
 
+## 📮 Quick Test Commands
+
+```bash
+# Health check
+curl https://antbox-fde-sprint.onrender.com/health
+
+# View all stats
+curl https://antbox-fde-sprint.onrender.com/api/stats
+
+# ALPHA weekly met ratio
+curl https://antbox-fde-sprint.onrender.com/api/views/alpha
+
+# BETA weekly retention
+curl https://antbox-fde-sprint.onrender.com/api/views/beta
+
+# GAMMA weekly no-show ratio
+curl https://antbox-fde-sprint.onrender.com/api/views/gamma
+
+# Dead letter queue
+curl https://antbox-fde-sprint.onrender.com/api/dead-letters
+```
+
+---
+
+---
+
 **Built by:** Sania  
 **Role:** Forward Deployed Engineer  
 **Batch:** 2028  
 **Company:** AntBox  
-**Repo:** https://github.com/sania1502be24-oss/antbox-fde-sprint
+**Repo:** https://github.com/sania1502be24-oss/antbox-fde-sprint  
+**Live Demo:** https://antbox-fde-sprint.onrender.com
